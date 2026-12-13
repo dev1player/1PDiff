@@ -1,0 +1,78 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="Source Files">
+      <UniqueIdentifier>{4FC737F1-C7A5-4376-A066-2A32D752A2FF}</UniqueIdentifier>
+      <Extensions>cpp;c;cc;cxx</Extensions>
+    </Filter>
+    <Filter Include="Header Files">
+      <UniqueIdentifier>{93995380-89BD-4b04-88EB-625FBE52EBFB}</UniqueIdentifier>
+      <Extensions>h;hh;hpp;hxx</Extensions>
+    </Filter>
+    <Filter Include="UI Library">
+      <UniqueIdentifier>{67DA6AB6-F800-4c08-8B7A-83BB121AAD01}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Resource Files">
+      <UniqueIdentifier>{B2E91C4A-5D12-4F8B-91C3-2D4E6F8A0B12}</UniqueIdentifier>
+      <Extensions>rc;ico;cur;bmp</Extensions>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="src\main.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="src\MainWindow.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="src\MainWindow_Layout.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="src\MainWindow_ListPanel.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="src\MainWindow_Compare.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="src\DiffEngine.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="src\DiffMinimap.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="src\DiffSplitView.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="src\TextLoader.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="src\ZipReader.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="src\DockPanel.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="src\CustomTabBar.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="src\Settings.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="src\SettingsDialog.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="src\Strings_en.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="src\NewCompareDialog.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="src\FindDialog.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="src\ColorPickerDialog.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="src\ui\UiControls.cpp"><Filter>UI Library</Filter></ClCompile>
+    <ClCompile Include="src\ui\UiDialog.cpp"><Filter>UI Library</Filter></ClCompile>
+    <ClCompile Include="src\ui\UiI18n.cpp"><Filter>UI Library</Filter></ClCompile>
+    <ClCompile Include="src\ui\UiKeyChord.cpp"><Filter>UI Library</Filter></ClCompile>
+    <ClCompile Include="src\ui\UiMessageBox.cpp"><Filter>UI Library</Filter></ClCompile>
+    <ClCompile Include="src\ui\UiShortcutGrid.cpp"><Filter>UI Library</Filter></ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="src\MainWindow.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="src\MainWindowInternal.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="src\DiffEngine.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="src\DiffMinimap.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="src\DiffSplitView.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="src\TextLoader.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="src\ZipReader.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="src\DockPanel.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="src\CustomTabBar.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="src\Settings.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="src\SettingsDialog.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="src\Strings_en.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="src\NewCompareDialog.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="src\FindDialog.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="src\ColorPickerDialog.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="src\FlatControls.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="src\Theme.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="src\ui\UiControls.h"><Filter>UI Library</Filter></ClInclude>
+    <ClInclude Include="src\ui\UiDialog.h"><Filter>UI Library</Filter></ClInclude>
+    <ClInclude Include="src\ui\UiFlatControls.h"><Filter>UI Library</Filter></ClInclude>
+    <ClInclude Include="src\ui\UiI18n.h"><Filter>UI Library</Filter></ClInclude>
+    <ClInclude Include="src\ui\UiKeyChord.h"><Filter>UI Library</Filter></ClInclude>
+    <ClInclude Include="src\ui\UiMessageBox.h"><Filter>UI Library</Filter></ClInclude>
+    <ClInclude Include="src\ui\UiShortcutGrid.h"><Filter>UI Library</Filter></ClInclude>
+    <ClInclude Include="src\ui\UiTheme.h"><Filter>UI Library</Filter></ClInclude>
+    <ClInclude Include="res\resource.h"><Filter>Resource Files</Filter></ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <ResourceCompile Include="res\1PDiff.rc"><Filter>Resource Files</Filter></ResourceCompile>
+    <Image Include="res\1pd_app.ico"><Filter>Resource Files</Filter></Image>
+      </ItemGroup>
+</Project>
