@@ -358,10 +358,11 @@ class FlatScrollbar {
 public:
     std::function<void(int newPos)> onScrollTo;
 
-    bool Create(HWND hParent, HINSTANCE hInst, COLORREF trackBg = 0, bool useCustomBg = false) {
+    bool Create(HWND hParent, HINSTANCE hInst, COLORREF trackBg = 0, bool useCustomBg = false, bool horizontal = false) {
         m_hInst = hInst;
         m_useCustomBg = useCustomBg;
         m_customBg = trackBg;
+        m_horizontal = horizontal;
 
         static bool registered = false;
         if (!registered) {
@@ -413,16 +414,24 @@ private:
     RECT GetThumbRect(const RECT& rc) const {
         int h = rc.bottom - rc.top;
         int w = rc.right - rc.left;
-        if (m_total <= m_page || h <= 0) return { 0, 0, 0, 0 };
+        if (m_total <= m_page || h <= 0 || w <= 0) return { 0, 0, 0, 0 };
 
-        int thumbH = std::max<int>(24, (int)((double)m_page / m_total * h));
-        thumbH = std::min<int>(h, thumbH);
         int maxPos = (std::max)(1, m_total - m_page);
-        int maxTop = (std::max)(0, h - thumbH);
-        int thumbTop = (int)((double)m_pos / maxPos * maxTop);
+        if (!m_horizontal) {
+            int thumbH = std::max<int>(24, (int)((double)m_page / m_total * h));
+            thumbH = std::min<int>(h, thumbH);
+            int maxTop = (std::max)(0, h - thumbH);
+            int thumbTop = (int)((double)m_pos / maxPos * maxTop);
+            int barW = (m_hover || m_dragging) ? 10 : 3;
+            return { w - barW - 1, thumbTop, w - 1, thumbTop + thumbH };
+        }
 
-        int barW = (m_hover || m_dragging) ? 10 : 3;
-        return { w - barW - 1, thumbTop, w - 1, thumbTop + thumbH };
+        int thumbW = std::max<int>(24, (int)((double)m_page / m_total * w));
+        thumbW = std::min<int>(w, thumbW);
+        int maxLeft = (std::max)(0, w - thumbW);
+        int thumbLeft = (int)((double)m_pos / maxPos * maxLeft);
+        int barH = (m_hover || m_dragging) ? 10 : 3;
+        return { thumbLeft, h - barH - 1, thumbLeft + thumbW, h - 1 };
     }
 
     static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
@@ -449,14 +458,24 @@ private:
             if (self->m_dragging) {
                 RECT rc = {};
                 GetClientRect(hwnd, &rc);
-                int h = rc.bottom - rc.top;
                 RECT tr = self->GetThumbRect(rc);
-                int thumbH = tr.bottom - tr.top;
-                int maxTop = (std::max)(1, h - thumbH);
-                int y = GET_Y_LPARAM(lp) - self->m_dragOffsetY;
-                y = (std::max)(0, (std::min)(maxTop, y));
                 int maxPos = (std::max)(0, self->m_total - self->m_page);
-                int newPos = (int)((double)y / maxTop * maxPos);
+                int newPos = 0;
+                if (self->m_horizontal) {
+                    int w = rc.right - rc.left;
+                    int thumbW = tr.right - tr.left;
+                    int maxLeft = (std::max)(1, w - thumbW);
+                    int x = GET_X_LPARAM(lp) - self->m_dragOffsetY;
+                    x = (std::max)(0, (std::min)(maxLeft, x));
+                    newPos = (int)((double)x / maxLeft * maxPos);
+                } else {
+                    int h = rc.bottom - rc.top;
+                    int thumbH = tr.bottom - tr.top;
+                    int maxTop = (std::max)(1, h - thumbH);
+                    int y = GET_Y_LPARAM(lp) - self->m_dragOffsetY;
+                    y = (std::max)(0, (std::min)(maxTop, y));
+                    newPos = (int)((double)y / maxTop * maxPos);
+                }
                 if (newPos != self->m_pos) {
                     self->m_pos = newPos;
                     InvalidateRect(hwnd, nullptr, FALSE);
@@ -474,17 +493,29 @@ private:
             GetClientRect(hwnd, &rc);
             POINT pt = { GET_X_LPARAM(lp), GET_Y_LPARAM(lp) };
             RECT tr = self->GetThumbRect(rc);
-            if (pt.y >= tr.top && pt.y <= tr.bottom) {
+            bool onThumb = self->m_horizontal
+                ? (pt.x >= tr.left && pt.x <= tr.right)
+                : (pt.y >= tr.top && pt.y <= tr.bottom);
+            if (onThumb) {
                 self->m_dragging = true;
-                self->m_dragOffsetY = pt.y - tr.top;
+                self->m_dragOffsetY = self->m_horizontal ? pt.x - tr.left : pt.y - tr.top;
                 SetCapture(hwnd);
             } else {
-                int h = rc.bottom - rc.top;
-                int thumbH = tr.bottom - tr.top;
-                int maxTop = (std::max)(1, h - thumbH);
-                int targetTop = (std::max)(0, (std::min)(maxTop, (int)pt.y - thumbH / 2));
                 int maxPos = (std::max)(0, self->m_total - self->m_page);
-                int newPos = (int)((double)targetTop / maxTop * maxPos);
+                int newPos = 0;
+                if (self->m_horizontal) {
+                    int w = rc.right - rc.left;
+                    int thumbW = tr.right - tr.left;
+                    int maxLeft = (std::max)(1, w - thumbW);
+                    int targetLeft = (std::max)(0, (std::min)(maxLeft, (int)pt.x - thumbW / 2));
+                    newPos = (int)((double)targetLeft / maxLeft * maxPos);
+                } else {
+                    int h = rc.bottom - rc.top;
+                    int thumbH = tr.bottom - tr.top;
+                    int maxTop = (std::max)(1, h - thumbH);
+                    int targetTop = (std::max)(0, (std::min)(maxTop, (int)pt.y - thumbH / 2));
+                    newPos = (int)((double)targetTop / maxTop * maxPos);
+                }
                 self->m_pos = newPos;
                 InvalidateRect(hwnd, nullptr, FALSE);
                 if (self->onScrollTo) self->onScrollTo(newPos);
@@ -514,7 +545,7 @@ private:
             DeleteObject(bg);
 
             RECT tr = self->GetThumbRect(rc);
-            if (tr.bottom > tr.top) {
+            if ((self->m_horizontal ? tr.right > tr.left : tr.bottom > tr.top)) {
                 COLORREF thumbCol = (self->m_hover || self->m_dragging) ? c.textSecondary : c.border;
                 HBRUSH tb = CreateSolidBrush(thumbCol);
                 HPEN tp = CreatePen(PS_SOLID, 1, thumbCol);
@@ -544,6 +575,7 @@ private:
     int m_total = 0;
     int m_page = 1;
     int m_pos = 0;
+    bool m_horizontal = false;
     bool m_hover = false;
     bool m_dragging = false;
     int m_dragOffsetY = 0;

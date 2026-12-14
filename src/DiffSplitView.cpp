@@ -110,6 +110,30 @@ bool DiffSplitView::Create(HWND hParent, HINSTANCE hInst) {
         NotifyViewChanged();
     };
 
+    m_scrollLeftH.Create(m_hwnd, hInst, 0, false, true);
+    m_scrollLeftH.onScrollTo = [this](int newPos) {
+        if (!m_doc) return;
+        m_doc->scrollX = newPos;
+        if (m_syncScroll) m_doc->scrollXRight = newPos;
+        RefreshScrollbars();
+        InvalidateRect(m_hwnd, nullptr, FALSE);
+        NotifyViewChanged();
+    };
+
+    m_scrollRightH.Create(m_hwnd, hInst, 0, false, true);
+    m_scrollRightH.onScrollTo = [this](int newPos) {
+        if (!m_doc) return;
+        if (m_syncScroll) {
+            m_doc->scrollX = newPos;
+            m_doc->scrollXRight = newPos;
+        } else {
+            m_doc->scrollXRight = newPos;
+        }
+        RefreshScrollbars();
+        InvalidateRect(m_hwnd, nullptr, FALSE);
+        NotifyViewChanged();
+    };
+
     SetFontSpec(m_fontName, m_fontSize);
     SetTheme(m_theme);
     return true;
@@ -140,6 +164,8 @@ void DiffSplitView::SetTheme(AppTheme theme) {
     m_theme = theme;
     m_scrollLeft.SetTheme(theme);
     m_scrollRight.SetTheme(theme);
+    m_scrollLeftH.SetTheme(theme);
+    m_scrollRightH.SetTheme(theme);
     if (m_hwnd) InvalidateRect(m_hwnd, nullptr, FALSE);
 }
 
@@ -199,6 +225,7 @@ DiffSplitView::LayoutMetrics DiffSplitView::ComputeMetrics() const {
     m.headerH = Sc(26);
     m.rowH = (std::max)(Sc(16), m_lineH);
     m.scrollW = Sc(12);
+    m.scrollH = Sc(12);
     m.midX = w / 2;
 
     int maxLines = 1;
@@ -213,13 +240,14 @@ DiffSplitView::LayoutMetrics DiffSplitView::ComputeMetrics() const {
     m.leftHeader  = { 0, 0, m.midX, m.headerH };
     m.rightHeader = { m.midX + 1, 0, w, m.headerH };
 
-    m.leftGutter  = { 0, m.headerH, m.gutterW, h };
-    m.leftText    = { m.gutterW, m.headerH, (std::max)(m.gutterW, m.midX - m.scrollW), h };
+    int bodyBottom = (std::max)(m.headerH, h - m.scrollH);
+    m.leftGutter  = { 0, m.headerH, m.gutterW, bodyBottom };
+    m.leftText    = { m.gutterW, m.headerH, (std::max)(m.gutterW, m.midX - m.scrollW), bodyBottom };
 
-    m.rightGutter = { m.midX + 1, m.headerH, m.midX + 1 + m.gutterW, h };
-    m.rightText   = { m.midX + 1 + m.gutterW, m.headerH, (std::max)(m.midX + 1 + m.gutterW, w - m.scrollW), h };
+    m.rightGutter = { m.midX + 1, m.headerH, m.midX + 1 + m.gutterW, bodyBottom };
+    m.rightText   = { m.midX + 1 + m.gutterW, m.headerH, (std::max)(m.midX + 1 + m.gutterW, w - m.scrollW), bodyBottom };
 
-    int bodyH = (std::max)(1, h - m.headerH);
+    int bodyH = (std::max)(1, bodyBottom - m.headerH);
     m.visibleRows = (std::max)(1, bodyH / m.rowH);
     int textW = (std::max)(m_charW, (int)(m.leftText.right - m.leftText.left));
     m.maxLineCols = (std::max)(1, textW / m_charW);
@@ -230,12 +258,20 @@ void DiffSplitView::LayoutChildScrollbars() {
     if (!m_hwnd) return;
     LayoutMetrics m = ComputeMetrics();
     int h = m.client.bottom - m.client.top;
-    int bodyH = (std::max)(0, h - m.headerH);
+    int bodyH = (std::max)(0, h - m.headerH - m.scrollH);
     if (m_scrollLeft.GetHwnd()) {
         MoveWindow(m_scrollLeft.GetHwnd(), m.midX - m.scrollW, m.headerH, m.scrollW, bodyH, TRUE);
     }
     if (m_scrollRight.GetHwnd()) {
         MoveWindow(m_scrollRight.GetHwnd(), m.client.right - m.scrollW, m.headerH, m.scrollW, bodyH, TRUE);
+    }
+    int hScrollY = (std::max)(m.headerH, h - m.scrollH);
+    if (m_scrollLeftH.GetHwnd()) {
+        MoveWindow(m_scrollLeftH.GetHwnd(), 0, hScrollY, (std::max)(0, m.midX - m.scrollW), m.scrollH, TRUE);
+    }
+    if (m_scrollRightH.GetHwnd()) {
+        MoveWindow(m_scrollRightH.GetHwnd(), m.midX + 1, hScrollY,
+            (std::max)(0, (int)(m.client.right - m.scrollW - (m.midX + 1))), m.scrollH, TRUE);
     }
 }
 
@@ -252,6 +288,28 @@ void DiffSplitView::RefreshScrollbars() {
     int posR = m_doc ? (m_syncScroll ? m_doc->scrollY : m_doc->scrollYRight) : 0;
     m_scrollLeft.SetRange(0, totalRows, m.visibleRows, posL);
     m_scrollRight.SetRange(0, totalRows, m.visibleRows, posR);
+
+    int maxLeftCols = 1;
+    int maxRightCols = 1;
+    if (m_doc) {
+        for (const auto& row : m_doc->diff.rows) {
+            maxLeftCols = (std::max)(maxLeftCols, (int)ExpandTabs(row.leftText).size());
+            maxRightCols = (std::max)(maxRightCols, (int)ExpandTabs(row.rightText).size());
+        }
+    }
+    int leftPage = (std::max)(1, (int)((m.leftText.right - m.leftText.left - Sc(6)) / m_charW));
+    int rightPage = (std::max)(1, (int)((m.rightText.right - m.rightText.left - Sc(6)) / m_charW));
+    int maxLeftScroll = (std::max)(0, maxLeftCols - leftPage);
+    int maxRightScroll = (std::max)(0, maxRightCols - rightPage);
+    if (m_doc) {
+        m_doc->scrollX = (std::max)(0, (std::min)(maxLeftScroll, m_doc->scrollX));
+        if (m_syncScroll) m_doc->scrollXRight = m_doc->scrollX;
+        else m_doc->scrollXRight = (std::max)(0, (std::min)(maxRightScroll, m_doc->scrollXRight));
+    }
+    int posXLeft = m_doc ? m_doc->scrollX : 0;
+    int posXRight = m_doc ? (m_syncScroll ? m_doc->scrollX : m_doc->scrollXRight) : 0;
+    m_scrollLeftH.SetRange(0, maxLeftCols, leftPage, posXLeft);
+    m_scrollRightH.SetRange(0, maxRightCols, rightPage, posXRight);
 }
 
 void DiffSplitView::JumpToRow(int rowIdx) {
@@ -855,6 +913,18 @@ void DiffSplitView::EnsureCaretVisible() {
     if (m_doc->caretRow < sy) sy = m_doc->caretRow;
     else if (m_doc->caretRow >= sy + m.visibleRows) sy = m_doc->caretRow - m.visibleRows + 1;
     if (m_syncScroll) m_doc->scrollYRight = m_doc->scrollY;
+
+    int caretVisualCol = VisualXFromCharIndex(
+        m_doc->activeSide == 1
+            ? m_doc->diff.rows[m_doc->caretRow].rightText
+            : m_doc->diff.rows[m_doc->caretRow].leftText,
+        m_doc->caretCol) / m_charW;
+    RECT textRc = m_doc->activeSide == 1 ? m.rightText : m.leftText;
+    int visibleCols = (std::max)(1, (int)(textRc.right - textRc.left - Sc(6)) / m_charW);
+    int& sx = (m_doc->activeSide == 1 && !m_syncScroll) ? m_doc->scrollXRight : m_doc->scrollX;
+    if (caretVisualCol < sx) sx = caretVisualCol;
+    else if (caretVisualCol >= sx + visibleCols) sx = caretVisualCol - visibleCols + 1;
+    if (m_syncScroll) m_doc->scrollXRight = m_doc->scrollX;
     RefreshScrollbars();
 }
 
@@ -1250,8 +1320,16 @@ LRESULT DiffSplitView::HandleMessage(UINT msg, WPARAM wp, LPARAM lp) {
         if (!m_doc) return 0;
         int delta = GET_WHEEL_DELTA_WPARAM(wp);
         int cols = (delta / WHEEL_DELTA) * 4;
-        m_doc->scrollX = (std::max)(0, m_doc->scrollX + cols);
-        if (m_syncScroll) m_doc->scrollXRight = m_doc->scrollX;
+        POINT pt = { GET_X_LPARAM(lp), GET_Y_LPARAM(lp) };
+        ScreenToClient(m_hwnd, &pt);
+        LayoutMetrics m = ComputeMetrics();
+        if (pt.x > m.midX && !m_syncScroll) {
+            m_doc->scrollXRight = (std::max)(0, m_doc->scrollXRight + cols);
+        } else {
+            m_doc->scrollX = (std::max)(0, m_doc->scrollX + cols);
+            if (m_syncScroll) m_doc->scrollXRight = m_doc->scrollX;
+        }
+        RefreshScrollbars();
         InvalidateRect(m_hwnd, nullptr, FALSE);
         return 0;
     }
@@ -1366,6 +1444,7 @@ LRESULT DiffSplitView::HandleMessage(UINT msg, WPARAM wp, LPARAM lp) {
         if (wp == VK_LEFT) {
             if (m_doc->caretCol > 0) --m_doc->caretCol;
             updateAnchor();
+            EnsureCaretVisible();
             InvalidateRect(m_hwnd, nullptr, FALSE);
             return 0;
         }
@@ -1374,6 +1453,7 @@ LRESULT DiffSplitView::HandleMessage(UINT msg, WPARAM wp, LPARAM lp) {
             int maxC = (int)((m_doc->activeSide == 1) ? row.rightText.size() : row.leftText.size());
             if (m_doc->caretCol < maxC) ++m_doc->caretCol;
             updateAnchor();
+            EnsureCaretVisible();
             InvalidateRect(m_hwnd, nullptr, FALSE);
             return 0;
         }

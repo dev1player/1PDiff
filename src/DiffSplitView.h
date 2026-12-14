@@ -83,6 +83,7 @@ private:
         int rowH = 0;
         int gutterW = 0;
         int scrollW = 0;
+        int scrollH = 0;
         int midX = 0;
         RECT leftHeader = {};
         RECT rightHeader = {};
@@ -144,6 +145,8 @@ private:
 
     FlatScrollbar m_scrollLeft;
     FlatScrollbar m_scrollRight;
+    FlatScrollbar m_scrollLeftH;
+    FlatScrollbar m_scrollRightH;
 
     bool m_selecting = false;
     std::wstring m_searchQuery;
